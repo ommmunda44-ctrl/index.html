@@ -124,4 +124,231 @@
     }
     button:active { opacity: 0.8; }
     .btn-cam { background: #2563eb; }
-    .btn-rec { background: #dc2626;
+    .btn-rec { background: #dc2626; }
+    .btn-mic { background: #16a34a; }
+    .btn-test { background: #9333ea; }
+
+    .chat-row {
+      width: 100%;
+      max-width: 520px;
+      display: flex;
+      gap: 8px;
+    }
+    input {
+      flex: 1;
+      padding: 10px 12px;
+      border-radius: 10px;
+      border: 1px solid #30363d;
+      background: #161b22;
+      color: #f0f6fc;
+      font-size: 0.9rem;
+    }
+    .btn-send { background: #f97316; }
+    .status { font-size: 0.78rem; color: #8b949e; text-align: center; }
+  </style>
+</head>
+<body>
+
+  <div class="header">
+    <h1><span class="dot" id="liveDot"></span> Roast Meeting Live</h1>
+    <span id="timer" style="font-size:0.85rem;color:#8b949e;">00:00</span>
+  </div>
+
+  <div class="video-box">
+    <video id="cam" autoplay playsinline muted></video>
+    <div class="host-tag">You • Host</div>
+  </div>
+
+  <div class="squad">
+    <div class="card" id="card-zing">
+      <div class="avatar" style="background:#083344;">⚡</div>
+      <div class="name">Zing</div>
+      <div class="role">Fast Witty</div>
+    </div>
+    <div class="card" id="card-bum">
+      <div class="avatar" style="background:#431407;">💥</div>
+      <div class="name">Bum</div>
+      <div class="role">Sudden Punch</div>
+    </div>
+    <div class="card" id="card-tadka">
+      <div class="avatar" style="background:#422006;">🌶️</div>
+      <div class="name">Tadka</div>
+      <div class="role">Masala Roast</div>
+    </div>
+  </div>
+
+  <div class="subtitle-box">
+    <div class="speaker" id="speakerName">Squad Ready</div>
+    <div class="text" id="subtitleText">Camera ya Mic dabao, ya neeche kuch likh kar Send karo!</div>
+  </div>
+
+  <div class="controls">
+    <button class="btn-cam" onclick="startCamera()">📷 Camera On</button>
+    <button class="btn-rec" id="recBtn" onclick="toggleRecord()">⏺ Record</button>
+    <button class="btn-mic" id="micBtn" onclick="startListening()">🎤 Bolke Poocho</button>
+    <button class="btn-test" onclick="testSquad()">🔥 Test Squad</button>
+  </div>
+
+  <div class="chat-row">
+    <input type="text" id="msgInput" placeholder="Yahan likho ya mic se bolo..." onkeydown="if(event.key==='Enter') sendMessage()" />
+    <button class="btn-send" onclick="sendMessage()">Send</button>
+  </div>
+
+  <div class="status" id="statusText">Tip: GitHub Pages (https) par camera aur mic best chalega.</div>
+
+  <script>
+    let stream = null;
+    let mediaRecorder = null;
+    let chunks = [];
+    let isRecording = false;
+    let timerInterval = null;
+    let seconds = 0;
+
+    async function startCamera() {
+      try {
+        stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user' }, audio: true });
+        document.getElementById('cam').srcObject = stream;
+        document.getElementById('statusText').innerText = 'Camera & Mic chalu ho gaye!';
+      } catch (err) {
+        document.getElementById('statusText').innerText = 'Camera permission block hai. Browser settings check karein.';
+      }
+    }
+
+    function toggleRecord() {
+      if (!stream) {
+        document.getElementById('statusText').innerText = 'Pehle "Camera On" dabao!';
+        return;
+      }
+      const btn = document.getElementById('recBtn');
+      const dot = document.getElementById('liveDot');
+      if (!isRecording) {
+        chunks = [];
+        mediaRecorder = new MediaRecorder(stream);
+        mediaRecorder.ondataavailable = e => { if (e.data.size > 0) chunks.push(e.data); };
+        mediaRecorder.onstop = () => {
+          const blob = new Blob(chunks, { type: 'video/webm' });
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = 'roast-video.webm';
+          a.click();
+        };
+        mediaRecorder.start();
+        isRecording = true;
+        btn.innerText = '⏹ Stop & Save';
+        dot.classList.add('rec');
+        seconds = 0;
+        timerInterval = setInterval(() => {
+          seconds++;
+          const m = String(Math.floor(seconds / 60)).padStart(2, '0');
+          const s = String(seconds % 60).padStart(2, '0');
+          document.getElementById('timer').innerText = `${m}:${s}`;
+        }, 1000);
+        document.getElementById('statusText').innerText = 'Video recording chal rahi hai...';
+      } else {
+        mediaRecorder.stop();
+        isRecording = false;
+        btn.innerText = '⏺ Record';
+        dot.classList.remove('rec');
+        clearInterval(timerInterval);
+        document.getElementById('statusText').innerText = 'Video save ho gaya (roast-video.webm)!';
+      }
+    }
+
+    const replies = {
+      greeting: [
+        { who: 'zing', name: 'Zing', text: 'Oho! Aaj camera mein bilkul heroine wali entry maari hai bhai!' },
+        { who: 'bum', name: 'Bum', text: 'Entry toh mast hai, bas network aur timing dono sambhal lena!' },
+        { who: 'tadka', name: 'Tadka', text: 'Haan bhai, sab ready hain—shuru karo apna masala roast!' }
+      ],
+      roast: [
+        { who: 'zing', name: 'Zing', text: 'Itna swag? Lagta hai subah se sirf mirror se tareef suni hai!' },
+        { who: 'bum', name: 'Bum', text: 'Arre bhai, roast karne aaye the ya stand-up audition dene?' },
+        { who: 'tadka', name: 'Tadka', text: 'Chalo thoda tadka lagate hain—ab agla punch isse bhi tez hoga!' }
+      ],
+      general: [
+        { who: 'zing', name: 'Zing', text: 'Wah bhai, kya point mara hai! Dimag full turbo mode mein chal raha hai!' },
+        { who: 'bum', name: 'Bum', text: 'Seedhi baat, no bakwas—yeh line toh seedha reel mein jaani chahiye!' },
+        { who: 'tadka', name: 'Tadka', text: 'Aisi hi baat bolte raho, audience has has ke phone gira degi!' }
+      ]
+    };
+
+    function clearHighlights() {
+      ['zing', 'bum', 'tadka'].forEach(id => {
+        document.getElementById(`card-${id}`).classList.remove(`active-${id}`);
+      });
+    }
+
+    function speakLine(item) {
+      return new Promise(resolve => {
+        clearHighlights();
+        document.getElementById(`card-${item.who}`).classList.add(`active-${item.who}`);
+        document.getElementById('speakerName').innerText = item.name;
+        document.getElementById('subtitleText').innerText = item.text;
+
+        if ('speechSynthesis' in window) {
+          window.speechSynthesis.cancel();
+          const utter = new SpeechSynthesisUtterance(item.text);
+          utter.lang = 'hi-IN';
+          utter.rate = item.who === 'zing' ? 1.15 : item.who === 'bum' ? 0.95 : 1.05;
+          utter.pitch = item.who === 'zing' ? 1.2 : item.who === 'bum' ? 0.85 : 1.05;
+          utter.onend = () => setTimeout(resolve, 250);
+          utter.onerror = () => setTimeout(resolve, 1800);
+          window.speechSynthesis.speak(utter);
+        } else {
+          setTimeout(resolve, 2000);
+        }
+      });
+    }
+
+    async function respondTo(text) {
+      const lower = text.toLowerCase();
+      let list = replies.general;
+      if (lower.includes('hi') || lower.includes('hello') || lower.includes('namaste')) {
+        list = replies.greeting;
+      } else if (lower.includes('roast') || lower.includes('joke') || lower.includes('comedy')) {
+        list = replies.roast;
+      }
+      for (const line of list) {
+        await speakLine(line);
+      }
+      clearHighlights();
+    }
+
+    function testSquad() {
+      document.getElementById('statusText').innerText = 'Test Squad bol raha hai...';
+      respondTo('roast');
+    }
+
+    function sendMessage() {
+      const input = document.getElementById('msgInput');
+      const val = input.value.trim();
+      if (!val) return;
+      input.value = '';
+      document.getElementById('statusText').innerText = `Aapne kaha: "${val}"`;
+      respondTo(val);
+    }
+
+    function startListening() {
+      const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+      if (!SpeechRecognition) {
+        document.getElementById('statusText').innerText = 'Is browser mein mic voice-to-text support nahi hai. Neeche likh kar Send karein.';
+        return;
+      }
+      const recognition = new SpeechRecognition();
+      recognition.lang = 'hi-IN';
+      recognition.interimResults = false;
+      document.getElementById('statusText').innerText = 'Sun raha hoon... Boliye!';
+      recognition.onresult = event => {
+        const transcript = event.results[0][0].transcript;
+        document.getElementById('statusText').innerText = `Aapne kaha: "${transcript}"`;
+        respondTo(transcript);
+      };
+      recognition.onerror = () => {
+        document.getElementById('statusText').innerText = 'Mic samajh nahi paya. Dobara koshish karein ya type karein.';
+      };
+      recognition.start();
+    }
+  </script>
+</body>
+</html>
